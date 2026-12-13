@@ -1,0 +1,19 @@
+{
+  "name": "Burmolda Radar",
+  "short_name": "Burmolda",
+  "description": "Мобильная карта и праздничный полёт Санты",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5eee9",
+  "theme_color": "#a7192d",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#a7192d">
+<meta name="description" content="Burmolda Radar — мобильная карта, гражданские оповещения и праздничный полёт Санты.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Burmolda Radar</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--accent:#ad1f32;--accent2:#7e1424;--gold:#e8bd65;--bg:#f5eee9;--panel:rgba(255,250,247,.82);--ink:#291d20;--muted:#75666a;--line:rgba(125,65,70,.18);--shadow:0 12px 34px rgba(47,18,24,.18)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+body[data-theme="dark"]{--bg:#17191f;--panel:rgba(32,35,43,.84);--ink:#f5f0ee;--muted:#bcb4b6;--line:rgba(255,255,255,.13);--shadow:0 12px 34px rgba(0,0,0,.38)}
+body[data-theme="purple"]{--accent:#6942a2;--accent2:#40256d;--gold:#d5b8ff;--bg:#f0eafa;--panel:rgba(250,247,255,.84);--ink:#261d31;--muted:#756982;--line:rgba(90,58,130,.18)}
+body[data-theme="light"]{--accent:#3679ad;--accent2:#225277;--gold:#83bde4;--bg:#edf5fb;--panel:rgba(250,253,255,.86);--ink:#172936;--muted:#607887;--line:rgba(50,100,140,.18)}
+#app{height:100%;display:flex;flex-direction:column}
+header{z-index:500;display:flex;align-items:center;gap:11px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(125deg,var(--accent),var(--accent2));color:white;box-shadow:0 3px 15px #2b0c1230}
+.logo{font-size:34px;line-height:1}.brand{min-width:0}.brand h1{font-size:17px;letter-spacing:1px;margin:0}.brand small{font-size:11px;opacity:.86}
+.header-spacer{flex:1}.iconbtn{border:1px solid #ffffff55;background:#ffffff18;color:white;border-radius:13px;width:42px;height:42px;font-size:21px}
+#mapwrap{position:relative;flex:1;min-height:0}#map{position:absolute;inset:0;background:#dfe6e4}
+.toptools{position:absolute;z-index:450;top:10px;left:10px;right:10px;display:flex;gap:7px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.toptools>*{pointer-events:auto}
+select,.toolbtn{font:600 13px system-ui;border:1px solid var(--line);border-radius:12px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink);padding:10px 11px;box-shadow:0 3px 12px #24101414}
+.toolbtn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+#status{z-index:450;position:absolute;bottom:10px;left:10px;right:10px;padding:10px 12px;border-radius:14px;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);box-shadow:var(--shadow);font-size:12px;line-height:1.35;color:var(--ink)}
+#status strong{color:var(--accent)}
+.drawer-backdrop{display:none;position:fixed;inset:0;z-index:800;background:#16090c55}
+.drawer{position:absolute;right:0;top:0;bottom:0;width:min(88vw,360px);padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));overflow:auto;background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-left:1px solid var(--line);box-shadow:var(--shadow)}
+.drawer-backdrop.open{display:block}.drawer h2{font-size:19px;margin:0 0 16px;color:var(--accent)}.drawer h3{font-size:13px;margin:20px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.drawer label{display:block;font-size:13px;font-weight:650;margin:10px 0 6px}.drawer select{width:100%;font-size:14px}.drawer p{font-size:13px;line-height:1.45;color:var(--muted)}
+.row{display:flex;gap:8px}.row>*{flex:1}.drawer button{width:100%;margin-top:9px}
+.btn{border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--panel);color:var(--ink);font-weight:700}.btn.primary{background:var(--accent);color:white;border-color:var(--accent)}
+.notice{padding:10px;border-radius:12px;background:rgba(232,189,101,.17);border:1px solid rgba(210,160,65,.35);font-size:12px;line-height:1.4}
+#santaCard{display:none;position:absolute;z-index:460;top:64px;left:10px;right:10px;max-width:360px;margin:auto;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:17px;padding:13px;box-shadow:var(--shadow);color:var(--ink)}
+#santaCard.show{display:block}#santaCard h3{margin:0 0 7px;font-size:16px}#santaCard p{margin:5px 0;font-size:13px}.card-actions{display:flex;gap:7px;margin-top:10px}.card-actions button{flex:1}
+#toast{position:absolute;z-index:600;left:50%;bottom:85px;transform:translateX(-50%);max-width:90%;background:#24191c;color:#fff;padding:10px 14px;border-radius:13px;font-size:12px;display:none;box-shadow:var(--shadow)}
+.leaflet-control-attribution{font-size:9px!important}
+@media(min-width:700px){header{padding-left:20px;padding-right:20px}.toptools{left:18px;right:18px}#status{left:18px;right:auto;max-width:440px;bottom:18px}}
+</style>
+</head>
+<body data-theme="christmas">
+<div id="app">
+<header>
+  <div class="logo" aria-hidden="true">🐱🎅</div>
+  <div class="brand"><h1>BURMOLDA RADAR</h1><small id="tagline">Карта • гражданские оповещения • Санта</small></div>
+  <div class="header-spacer"></div>
+  <button class="iconbtn" id="menuBtn" aria-label="Меню">☰</button>
+</header>
+<div id="mapwrap">
+  <div id="map" aria-label="Карта Украины и России"></div>
+  <div class="toptools">
+    <select id="mapStyle" aria-label="Вид карты">
+      <option value="standard">🗺️ Обычная</option>
+      <option value="terrain">🏔️ Рельеф</option>
+      <option value="satellite">🛰️ Спутник</option>
+    </select>
+    <button class="toolbtn primary" id="santaBtn">🎅 Санта</button>
+    <button class="toolbtn" id="myLocation">◎ Моё место</button>
+  </div>
+  <section id="santaCard">
+    <h3 id="santaTitle">🎅 Полёт Санты</h3>
+    <p><b id="fromLabel">Откуда:</b> <span id="fromCity">—</span></p>
+    <p><b id="speedLabel">Скорость:</b> 500 км/ч</p>
+    <button class="btn primary" id="chooseDestination">Сколько лететь до точки?</button>
+    <p id="selectHint" style="display:none">Нажми на Санту (его точку), затем выбери другое место на карте.</p>
+    <div class="card-actions"><button class="btn" id="closeSanta">Закрыть</button><button class="btn" id="newSanta">Другой маршрут</button></div>
+  </section>
+  <div id="status"><strong id="alertTitle">Гражданские тревоги:</strong> <span id="alertText">нет подключения к проверенному официальному источнику. Данные не загружаются.</span></div>
+  <div id="toast"></div>
+</div>
+</div>
+<div class="drawer-backdrop" id="drawerBackdrop">
+  <aside class="drawer">
+    <h2 id="settingsTitle">⚙️ Настройки</h2>
+    <h3 id="languageHeading">Язык</h3>
+    <select id="language"><option value="ru">🇷🇺 Русский</option><option value="uk">🇺🇦 Українська</option><option value="en">🇬🇧 English</option></select>
+    <h3 id="themeHeading">Темы оформления</h3>
+    <select id="theme">
+      <option value="christmas">🎄 Рождественская</option><option value="dark">🌙 Тёмная</option><option value="light">❄️ Светлая</option><option value="purple">💜 Фиолетовая</option>
+    </select>
+    <h3 id="mapHeading">Карта</h3>
+    <p id="mapDescription">Карта ограничена областью Украины и России. Слои: обычная карта, рельеф и спутник.</p>
+    <button class="btn" id="fitMap">Показать Украину и Россию</button>
+    <h3 id="alertsHeading">Гражданские оповещения</h3>
+    <div class="notice" id="alertNotice">Реальные тревоги пока не подключены. Здесь не показываются вымышленные статусы. Пользуйся официальными каналами оповещения своего региона.</div>
+    <h3 id="aboutHeading">О приложении</h3>
+    <p id="aboutText">Лёгкая мобильная веб-версия. Для установки на главный экран открой меню браузера и выбери «Добавить на главный экран» или «Установить приложение».</p>
+    <button class="btn primary" id="closeMenu">Готово</button>
+  </aside>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const I18N={
+ru:{tag:"Карта • гражданские оповещения • Санта",santa:"🎅 Санта",loc:"◎ Моё место",settings:"⚙️ Настройки",language:"Язык",theme:"Темы оформления",map:"Карта",mapdesc:"Карта ограничена областью Украины и России. Слои: обычная карта, рельеф и спутник.",fit:"Показать Украину и Россию",alerts:"Гражданские оповещения",alerttitle:"Гражданские тревоги:",alerttext:"нет подключения к проверенному официальному источнику. Данные не загружаются.",alertnotice:"Реальные тревоги пока не подключены. Здесь не показываются вымышленные статусы. Пользуйся официальными каналами оповещения своего региона.",about:"О приложении",abouttext:"Лёгкая мобильная веб-версия. Для установки на главный экран открой меню браузера и выбери «Добавить на главный экран» или «Установить приложение».",done:"Готово",santatitle:"🎅 Полёт Санты",from:"Откуда:",speed:"Скорость:",choose:"Сколько лететь до точки?",close:"Закрыть",another:"Другой маршрут",hint:"Нажми на точку Санты, затем выбери другое место на карте.",pick:"Выбери точку назначения на карте.",dist:"Расстояние",time:"Время полёта",mins:"мин",km:"км",result:"Расчёт по прямой, в развлекательных целях.",locationDenied:"Не удалось получить геолокацию. Проверь разрешение браузера.",locationUnavailable:"Геолокация недоступна.",you:"Ваше местоположение",tapSanta:"Сначала нажми на Санту, затем выбери «Сколько лететь до точки?»."},
+uk:{tag:"Мапа • цивільні сповіщення • Санта",santa:"🎅 Санта",loc:"◎ Моє місце",settings:"⚙️ Налаштування",language:"Мова",theme:"Теми оформлення",map:"Мапа",mapdesc:"Мапу обмежено областю України та Росії. Шари: звичайна мапа, рельєф і супутник.",fit:"Показати Україну та Росію",alerts:"Цивільні сповіщення",alerttitle:"Цивільні тривоги:",alerttext:"немає підключення до перевіреного офіційного джерела. Дані не завантажуються.",alertnotice:"Реальні тривоги поки не підключені. Тут не показуються вигадані статуси. Користуйся офіційними каналами сповіщення свого регіону.",about:"Про застосунок",abouttext:"Легка мобільна вебверсія. Щоб додати на головний екран, відкрий меню браузера та обери «Додати на головний екран» або «Установити застосунок».",done:"Готово",santatitle:"🎅 Політ Санти",from:"Звідки:",speed:"Швидкість:",choose:"Скільки летіти до точки?",close:"Закрити",another:"Інший маршрут",hint:"Натисни на точку Санти, потім обери інше місце на мапі.",pick:"Обери точку призначення на мапі.",dist:"Відстань",time:"Час польоту",mins:"хв",km:"км",result:"Розрахунок по прямій, для розваги.",locationDenied:"Не вдалося отримати геолокацію. Перевір дозвіл браузера.",locationUnavailable:"Геолокація недоступна.",you:"Ваше місцезнаходження",tapSanta:"Спочатку натисни на Санту, потім обери «Скільки летіти до точки?»."},
+en:{tag:"Map • civilian alerts • Santa",santa:"🎅 Santa",loc:"◎ My location",settings:"⚙️ Settings",language:"Language",theme:"Themes",map:"Map",mapdesc:"Map view is limited to Ukraine and Russia. Layers: standard, terrain and satellite.",fit:"Show Ukraine and Russia",alerts:"Civilian alerts",alerttitle:"Civilian alerts:",alerttext:"no verified official source connected. No data is being loaded.",alertnotice:"Live alerts are not connected yet. No made-up statuses are shown. Use your region’s official alert channels.",about:"About",abouttext:"Lightweight mobile web app. To add it to your home screen, open your browser menu and choose “Add to Home screen” or “Install app”.",done:"Done",santatitle:"🎅 Santa's flight",from:"From:",speed:"Speed:",choose:"How long to this point?",close:"Close",another:"New route",hint:"Tap Santa's marker, then choose another place on the map.",pick:"Choose a destination on the map.",dist:"Distance",time:"Flight time",mins:"min",km:"km",result:"Straight-line estimate for entertainment.",locationDenied:"Could not get location. Check browser permission.",locationUnavailable:"Geolocation is unavailable.",you:"Your location",tapSanta:"Tap Santa first, then choose “How long to this point?”."}
+};
+let language="ru";const tr=()=>I18N[language];const $=id=>document.getElementById(id);
+function setLanguage(v){language=v;const x=tr();const pairs={tagline:"tag",santaBtn:"santa",myLocation:"loc",settingsTitle:"settings",languageHeading:"language",themeHeading:"theme",mapHeading:"map",mapDescription:"mapdesc",fitMap:"fit",alertsHeading:"alerts",alertTitle:"alerttitle",alertText:"alerttext",alertNotice:"alertnotice",aboutHeading:"about",aboutText:"abouttext",closeMenu:"done",santaTitle:"santatitle",fromLabel:"from",speedLabel:"speed",chooseDestination:"choose",closeSanta:"close",newSanta:"another",selectHint:"hint"};for(const [id,key] of Object.entries(pairs))$(id).textContent=x[key];}
+$('language').addEventListener('change',e=>{setLanguage(e.target.value);localStorage.setItem('br-lang',e.target.value)});
+const savedLang=localStorage.getItem('br-lang');if(savedLang&&I18N[savedLang])$('language').value=savedLang;setLanguage($('language').value);
+$('theme').addEventListener('change',e=>{document.body.dataset.theme=e.target.value;localStorage.setItem('br-theme',e.target.value)});
+const savedTheme=localStorage.getItem('br-theme');if(savedTheme&&['christmas','dark','light','purple'].includes(savedTheme))$('theme').value=savedTheme;document.body.dataset.theme=$('theme').value;
+const map=L.map('map',{zoomControl:false,preferCanvas:true,worldCopyJump:false}).setView([49.1,34.0],5);L.control.zoom({position:'bottomright'}).addTo(map);
+const bounds=L.latLngBounds([[43.0,20.0],[57.8,42.5]]);
+map.setMaxBounds(bounds.pad(.12));map.on('drag',()=>map.panInsideBounds(bounds.pad(.12),{animate:false}));
+const tileOpts={maxZoom:18,keepBuffer:2,updateWhenIdle:true,updateWhenZooming:false};
+const tileLayers={
+standard:L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{...tileOpts,maxZoom:19,attribution:'© OpenStreetMap'}),
+terrain:L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{...tileOpts,maxZoom:17,attribution:'© OpenTopoMap'}),
+satellite:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{...tileOpts,maxZoom:18,attribution:'Tiles © Esri'})
+};
+let activeLayer=tileLayers.standard;activeLayer.addTo(map);
+$('mapStyle').addEventListener('change',e=>{map.removeLayer(activeLayer);activeLayer=tileLayers[e.target.value];activeLayer.addTo(map)});
+function fit(){map.fitBounds(bounds,{padding:[12,12]})}$('fitMap').onclick=()=>{fit();closeDrawer()};fit();
+const cities=[['Запорожье',47.8388,35.1396],['Киев',50.4501,30.5234],['Одесса',46.4825,30.7233],['Львов',49.8397,24.0297],['Харьков',49.9935,36.2304],['Днепр',48.4647,35.0462],['Полтава',49.5883,34.5514],['Чернигов',51.4982,31.2893],['Винница',49.2331,28.4682],['Черкассы',49.4444,32.0598],['Сумы',50.9077,34.7981],['Житомир',50.2547,28.6587]];
+const santaIcon=L.divIcon({className:'',html:'<div style="font-size:34px;line-height:40px;filter:drop-shadow(0 2px 2px #333)">🎅🛷</div>',iconSize:[58,42],iconAnchor:[26,22]});
+let santa=null,startPoint=null,destMarker=null,selectMode=false,startDot=null;
+function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',3000)}
+function openSantaCard(city){$('fromCity').textContent=city[0];$('santaCard').classList.add('show');$('selectHint').style.display='none'}
+function spawnSanta(){const from=cities[Math.floor(Math.random()*cities.length)];startPoint=L.latLng(from[1],from[2]);if(santa)map.removeLayer(santa);if(startDot)map.removeLayer(startDot);if(destMarker)map.removeLayer(destMarker);destMarker=null;startDot=null;selectMode=false;santa=L.marker(startPoint,{icon:santaIcon,zIndexOffset:900}).addTo(map);santa.on('click',()=>openSantaCard(from));map.setView(startPoint,7);openSantaCard(from)}
+$('santaBtn').onclick=spawnSanta;
+$('closeSanta').onclick=()=>{$('santaCard').classList.remove('show');selectMode=false};
+$('newSanta').onclick=spawnSanta;
+$('chooseDestination').onclick=()=>{if(!santa){toast(tr().tapSanta);return}selectMode=true;$('selectHint').style.display='block';if(startDot)map.removeLayer(startDot);startDot=L.circleMarker(startPoint,{radius:9,color:'#a7192d',weight:3,fillColor:'#ffd36d',fillOpacity:1}).addTo(map).bindTooltip('🎅 Санта — старт');toast(tr().pick)};
+map.on('click',e=>{if(!selectMode)return;selectMode=false;if(destMarker)map.removeLayer(destMarker);destMarker=L.marker(e.latlng).addTo(map);const km=startPoint.distanceTo(e.latlng)/1000;const mins=km/500*60;const m=Math.floor(mins),s=Math.round((mins-m)*60);const out=`<b>${tr().dist}:</b> ${km.toFixed(1)} ${tr().km}<br><b>${tr().time}:</b> ${m} ${tr().mins} ${s} сек.<br><small>${tr().result}</small>`;destMarker.bindPopup(out).openPopup();$('selectHint').style.display='none'});
+$('myLocation').onclick=()=>{if(!navigator.geolocation){toast(tr().locationUnavailable);return}navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];map.setView(ll,11);L.circleMarker(ll,{radius:8,color:'#1677b8',fillOpacity:.9}).addTo(map).bindPopup(tr().you).openPopup()},()=>toast(tr().locationDenied),{enableHighAccuracy:false,timeout:9000,maximumAge:60000})};
+function closeDrawer(){$('drawerBackdrop').classList.remove('open')}
+$('menuBtn').onclick=()=>$('drawerBackdrop').classList.add('open');$('closeMenu').onclick=closeDrawer;$('drawerBackdrop').addEventListener('click',e=>{if(e.target===$('drawerBackdrop'))closeDrawer()});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
